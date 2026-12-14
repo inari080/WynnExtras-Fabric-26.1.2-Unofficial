@@ -8,5 +8,8 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 
 @Mixin(Display.class)
 public interface GetTransformationInvoker {
-    @Invoker("createTransformation") Transformation invokeGetTransformation(SynchedEntityData dataTracker);
+    @Invoker("createTransformation")
+    static Transformation invokeGetTransformation(SynchedEntityData dataTracker) {
+        throw new AssertionError();
+    }
 }

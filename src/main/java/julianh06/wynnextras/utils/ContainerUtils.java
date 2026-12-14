@@ -66,7 +66,7 @@ public final class ContainerUtils {
         try {
             HashedPatchMap.HashGenerator hasher = MinecraftUtils.mc().getConnection().decoratedHashOpsGenenerator();
             Int2ObjectOpenHashMap<HashedStack> modifiedStacks = new Int2ObjectOpenHashMap<HashedStack>();
-            modifiedStacks.put(slot, HashedStack.create(Items.AIR.getDefaultInstance(), hasher));
+            modifiedStacks.put(slot, HashedStack.create(ItemStack.EMPTY, hasher));
             HashedStack clickedStack = HashedStack.create(stacks.get(slot), hasher);
             MinecraftUtils.mc().getConnection().send(new ServerboundContainerClickPacket(
                     syncId,

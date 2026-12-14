@@ -68,7 +68,7 @@ public class BankOverlay {
 
     public static int activeInv = -1;
 
-    public static ItemStack heldItem = Items.AIR.getDefaultInstance();
+    public static ItemStack heldItem = ItemStack.EMPTY;
 
     public static final Map<Integer, List<WynntilsBankAdapter.AnnotationHandle>> annotationCache = new HashMap<>();
 
@@ -346,7 +346,7 @@ public class BankOverlay {
         currentCharacterID = null;
         activeInvSlots.clear();
         annotationCache.clear();
-        heldItem = Items.AIR.getDefaultInstance();
+        heldItem = ItemStack.EMPTY;
         resetScrollRegistration();
         lastHeldWeaponCheckMs = 0;
         lastPersistedHeldWeaponKey = "";

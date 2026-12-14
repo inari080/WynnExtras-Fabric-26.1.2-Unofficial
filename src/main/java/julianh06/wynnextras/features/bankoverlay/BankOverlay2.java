@@ -98,7 +98,7 @@ public class BankOverlay2 extends WEHandledScreen {
     private static final Pattern MINECRAFT_FORMATTING_CODE_PATTERN = Pattern.compile("\u00a7[0-9a-fk-or]");
     private static final Pattern PAGE_RANK_REQUIREMENT_PATTERN = Pattern.compile("(?i)(?:only available to|requires(?: a)? rank:?|rank required:?)\\s+([A-Za-z0-9+]+)");
     private static final Pattern PAGE_NUMBER_PATTERN = Pattern.compile("(?i)\\bPage\\s+(\\d+)\\b");
-    private static ItemStack hoveredSlot = Items.AIR.getDefaultInstance();
+    private static ItemStack hoveredSlot = ItemStack.EMPTY;
     private static int hoveredX = -1;
     private static int hoveredY = -1;
     private static int hoveredIndex = -1;
@@ -306,9 +306,9 @@ public class BankOverlay2 extends WEHandledScreen {
     private static final Set<Integer> dragSplittingSlots = new LinkedHashSet<>();
     private static SlotWidget dragSplittingFallbackSlot = null;
 
-    private static final List<ItemStack> EMPTY_BANK_PAGE = Collections.nCopies(45, Items.AIR.getDefaultInstance());
-    private static final List<ItemStack> EMPTY_PLAYER_INVENTORY = Collections.nCopies(36, Items.AIR.getDefaultInstance());
-    private static final List<ItemStack> EMPTY_PLAYER_ARMOR = Collections.nCopies(4, Items.AIR.getDefaultInstance());
+    private static final List<ItemStack> EMPTY_BANK_PAGE = Collections.nCopies(45, ItemStack.EMPTY);
+    private static final List<ItemStack> EMPTY_PLAYER_INVENTORY = Collections.nCopies(36, ItemStack.EMPTY);
+    private static final List<ItemStack> EMPTY_PLAYER_ARMOR = Collections.nCopies(4, ItemStack.EMPTY);
     private static final int ACCOUNT_BANK_MAX_PAGES = 21;
     private static final int CHARACTER_BANK_MAX_PAGES = 12;
     private static final int CROSS_CLASS_GROUP_GAP = 18;
@@ -1474,20 +1474,20 @@ public class BankOverlay2 extends WEHandledScreen {
     private static ItemStack getRightPageButton() {
         try {
             AbstractContainerMenu menu = MinecraftUtils.containerMenu();
-            if (menu == null) return Items.AIR.getDefaultInstance();
+            if (menu == null) return ItemStack.EMPTY;
             return menu.getSlot(52).getItem();
         } catch (Exception ignored) {
-            return Items.AIR.getDefaultInstance();
+            return ItemStack.EMPTY;
         }
     }
 
     private static ItemStack getLeftPageButton() {
         try {
             AbstractContainerMenu menu = MinecraftUtils.containerMenu();
-            if (menu == null) return Items.AIR.getDefaultInstance();
+            if (menu == null) return ItemStack.EMPTY;
             return menu.getSlot(51).getItem();
         } catch (Exception ignored) {
-            return Items.AIR.getDefaultInstance();
+            return ItemStack.EMPTY;
         }
     }
 
@@ -2108,7 +2108,7 @@ public class BankOverlay2 extends WEHandledScreen {
         preserveScrollOnNextOverlay = false;
         restoreScrollAfterLayout = false;
         deferPreservedScrollClamp = false;
-        heldItem = Items.AIR.getDefaultInstance();
+        heldItem = ItemStack.EMPTY;
         isReloading = false;
         resetReloadPageReadiness();
         reloadNextPageCustomModelData = null;
@@ -2240,10 +2240,10 @@ public class BankOverlay2 extends WEHandledScreen {
 
         List<ItemStack> mainStacks = player.getInventory().getNonEquipmentItems();
         for (int i = 9; i < 36; i++) {
-            items.add(i < mainStacks.size() ? copyStack(mainStacks.get(i)) : Items.AIR.getDefaultInstance());
+            items.add(i < mainStacks.size() ? copyStack(mainStacks.get(i)) : ItemStack.EMPTY);
         }
         for (int i = 0; i < 9; i++) {
-            items.add(i < mainStacks.size() ? copyStack(mainStacks.get(i)) : Items.AIR.getDefaultInstance());
+            items.add(i < mainStacks.size() ? copyStack(mainStacks.get(i)) : ItemStack.EMPTY);
         }
         return items;
     }
@@ -2257,7 +2257,7 @@ public class BankOverlay2 extends WEHandledScreen {
     }
 
     private static ItemStack copyStack(ItemStack stack) {
-        return stack == null ? Items.AIR.getDefaultInstance() : stack.copy();
+        return stack == null ? ItemStack.EMPTY : stack.copy();
     }
 
     private static boolean sameItemLists(List<ItemStack> left, List<ItemStack> right) {
@@ -2267,8 +2267,8 @@ public class BankOverlay2 extends WEHandledScreen {
         for (int i = 0; i < left.size(); i++) {
             ItemStack a = left.get(i);
             ItemStack b = right.get(i);
-            if (a == null) a = Items.AIR.getDefaultInstance();
-            if (b == null) b = Items.AIR.getDefaultInstance();
+            if (a == null) a = ItemStack.EMPTY;
+            if (b == null) b = ItemStack.EMPTY;
             if (a.getCount() != b.getCount()) return false;
             if (!ItemStack.isSameItemSameComponents(a, b)) return false;
         }
@@ -2694,7 +2694,7 @@ public class BankOverlay2 extends WEHandledScreen {
                 () -> currentOverlayType == targetType && expectedOverlayType == BankOverlayType.NONE,
                 () -> {
                     pages.clear();
-                    heldItem = Items.AIR.getDefaultInstance();
+                    heldItem = ItemStack.EMPTY;
                     BankOverlay.activeInvSlots.clear();
                     annotationCache.clear();
                     annotationStackCache.clear();
@@ -3026,7 +3026,7 @@ public class BankOverlay2 extends WEHandledScreen {
     private static void syncHeldItemFromLiveHandler(AbstractContainerMenu liveHandler) {
         if (liveHandler == null) return;
         ItemStack cursorStack = liveHandler.getCarried();
-        heldItem = cursorStack.isEmpty() ? Items.AIR.getDefaultInstance() : cursorStack.copy();
+        heldItem = cursorStack.isEmpty() ? ItemStack.EMPTY : cursorStack.copy();
     }
 
     private static ItemStack getDragSplittingPreviewStack(int liveSlotIndex) {
@@ -3178,7 +3178,7 @@ public class BankOverlay2 extends WEHandledScreen {
         hoveredIndex = -1;
         hoveredX = -1;
         hoveredY = -1;
-        hoveredSlot = Items.AIR.getDefaultInstance();
+        hoveredSlot = ItemStack.EMPTY;
         hoveredTooltipData = null;
         if (screen != null) {
             HandledScreenAccess.setFocusedSlot(screen, null);
@@ -3797,7 +3797,7 @@ public class BankOverlay2 extends WEHandledScreen {
         if (screen == null || screen.getMenu() == null) return;
 
         ItemStack cursorStack = screen.getMenu().getCarried();
-        heldItem = cursorStack.isEmpty() ? Items.AIR.getDefaultInstance() : cursorStack.copy();
+        heldItem = cursorStack.isEmpty() ? ItemStack.EMPTY : cursorStack.copy();
     }
 
     private static boolean shouldCancelEmeraldPouch(ItemStack oldHeld, ItemStack newHeld) {
@@ -3812,12 +3812,12 @@ public class BankOverlay2 extends WEHandledScreen {
     private static ItemStack getHeldItem(int index, ContainerInput type, int mouseButton) {
         Minecraft mc = MinecraftUtils.mc();
         Player player = mc.player;
-        ItemStack heldItem = Items.AIR.getDefaultInstance();
+        ItemStack heldItem = ItemStack.EMPTY;
 
         if (player == null || player.containerMenu == null) return heldItem;
         ItemStack clickedStack = player.containerMenu.slots.get(index).getItem().copy();
         ItemStack currentHeld = BankOverlay.heldItem;
-        if (type == ContainerInput.QUICK_MOVE) return currentHeld == null ? Items.AIR.getDefaultInstance() : currentHeld.copy();
+        if (type == ContainerInput.QUICK_MOVE) return currentHeld == null ? ItemStack.EMPTY : currentHeld.copy();
 
         if (mouseButton == 0) { // Left Click
             switch (type) {
@@ -3827,7 +3827,7 @@ public class BankOverlay2 extends WEHandledScreen {
                         int combined = clickedStack.getCount() + currentHeld.getCount();
 
                         if (combined <= maxStackSize) {
-                            heldItem = Items.AIR.getDefaultInstance();
+                            heldItem = ItemStack.EMPTY;
                         } else {
                             heldItem = currentHeld.copy();
                             heldItem.setCount(combined - maxStackSize);
@@ -3859,7 +3859,7 @@ public class BankOverlay2 extends WEHandledScreen {
                     heldItem.setCount(newAmount);
                 }
 
-                case QUICK_MOVE -> heldItem = Items.AIR.getDefaultInstance();
+                case QUICK_MOVE -> heldItem = ItemStack.EMPTY;
             }
         } else { // Right Click
             if (currentHeld == null || currentHeld.isEmpty()) {
@@ -3869,13 +3869,13 @@ public class BankOverlay2 extends WEHandledScreen {
             } else if (clickedStack.isEmpty()) {
                 heldItem = currentHeld.copy();
                 if (heldItem.getCount() == 1) {
-                    heldItem = Items.AIR.getDefaultInstance();
+                    heldItem = ItemStack.EMPTY;
                 } else {
                     heldItem.setCount(currentHeld.getCount() - 1);
                 }
             } else if (ItemStack.isSameItemSameComponents(currentHeld, clickedStack)) {
                 if (currentHeld.getCount() == 1) {
-                    heldItem = Items.AIR.getDefaultInstance();
+                    heldItem = ItemStack.EMPTY;
                 } else {
                     heldItem = currentHeld.copy();
                     heldItem.setCount(currentHeld.getCount() - 1);
@@ -5467,13 +5467,13 @@ public class BankOverlay2 extends WEHandledScreen {
 
             if(heldItem.getCustomName() != null) {
                 if ((heldItem.getCustomName().getString().contains("Pouch") || heldItem.getCustomName().getString().contains("Potions")) && button == 1) {
-                    heldItem = oldHeld == null ? Items.AIR.getDefaultInstance() : oldHeld;
+                    heldItem = oldHeld == null ? ItemStack.EMPTY : oldHeld;
                     return true;
                 }
             }
 
             if (shouldCancelEmeraldPouch(oldHeld, heldItem)) {
-                heldItem = Items.AIR.getDefaultInstance();
+                heldItem = ItemStack.EMPTY;
             }
 
             if (Minecraft.getInstance().gameMode == null) return false;
@@ -6046,7 +6046,7 @@ public class BankOverlay2 extends WEHandledScreen {
             if (slots.isEmpty()) {
                 int maxInventorySlots = isPlayerInventoryPage() ? 36 : Math.min(items.size(), 45);
                 for (int i = 0; i < maxInventorySlots; i++) {
-                    ItemStack itemStack = i < items.size() ? items.get(i) : Items.AIR.getDefaultInstance();
+                    ItemStack itemStack = i < items.size() ? items.get(i) : ItemStack.EMPTY;
                     CrossClassSlotWidget slot = new CrossClassSlotWidget(itemStack == null ? null : itemStack.copy(), i);
                     slots.add(slot);
                 }
@@ -6069,9 +6069,9 @@ public class BankOverlay2 extends WEHandledScreen {
                 ItemStack stack;
                 if (isPlayerInventoryPage() && i >= 36) {
                     int armorIndex = i - 36;
-                    stack = armorIndex < armorItems.size() ? armorItems.get(armorIndex) : Items.AIR.getDefaultInstance();
+                    stack = armorIndex < armorItems.size() ? armorItems.get(armorIndex) : ItemStack.EMPTY;
                 } else {
-                    stack = i < items.size() ? items.get(i) : Items.AIR.getDefaultInstance();
+                    stack = i < items.size() ? items.get(i) : ItemStack.EMPTY;
                 }
                 applyAnnotation(stack, annotations, annotationStacks, annotationComponents, i);
                 slot.setStack(stack);

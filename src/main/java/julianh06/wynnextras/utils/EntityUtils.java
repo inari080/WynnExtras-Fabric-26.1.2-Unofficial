@@ -10,7 +10,7 @@ public class EntityUtils {
 
     // TODO
     public static void setScale(Display e, Vector3fc scale) {
-        Transformation current = ((GetTransformationInvoker) e).invokeGetTransformation(e.getEntityData());
+        Transformation current = GetTransformationInvoker.invokeGetTransformation(e.getEntityData());
 
         /*
         if (current == null) return;

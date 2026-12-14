@@ -779,7 +779,7 @@ public abstract class HandledScreenMixin {
 
     @Inject(method = "init", at = @At("HEAD"))
     public void onInit(CallbackInfo ci) {
-        heldItem = Items.AIR.getDefaultInstance();
+        heldItem = ItemStack.EMPTY;
         craftingHelperOverlay = null;
         powderCombineHelperOverlay = null;
         classSelectionOverlay = null;
@@ -844,7 +844,7 @@ public abstract class HandledScreenMixin {
         }
 
         if (currentOverlayType != BankOverlayType.NONE) {
-            heldItem = Items.AIR.getDefaultInstance();
+            heldItem = ItemStack.EMPTY;
 
             if (Pages != null && activeInv != -1 && !wasWaiting && !BankOverlay.isCharacterBankMissingCharacterId()
                     && !wasBankTypeSwitching) {

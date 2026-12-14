@@ -38,7 +38,7 @@ import java.util.Optional;
 public class CompassMenuOverlay extends WEMenuExtension {
     AutoAssignButton autoAssignButton;
     List<ItemWidget> itemWidgets = new ArrayList<>();
-    static ItemStack hoveredItem = Items.AIR.getDefaultInstance();
+    static ItemStack hoveredItem = ItemStack.EMPTY;
 
     static boolean selectingWeapon = false;
     static ItemStack selectedWeapon = null;
@@ -67,7 +67,7 @@ public class CompassMenuOverlay extends WEMenuExtension {
 
     @Override
     protected void drawBackground(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
-        hoveredItem = Items.AIR.getDefaultInstance();
+        hoveredItem = ItemStack.EMPTY;
     }
 
     @Override
