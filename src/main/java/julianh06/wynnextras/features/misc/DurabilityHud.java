@@ -6,18 +6,17 @@ import julianh06.wynnextras.utils.MinecraftUtils;
 import julianh06.wynnextras.wynncraft.item.WynnItemData;
 import julianh06.wynnextras.wynncraft.item.WynnItemParser;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.RenderTickCounter;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.CustomModelDataComponent;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
-
+import julianh06.wynnextras.event.HudRenderBridge;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomModelData;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -48,10 +47,10 @@ public class DurabilityHud {
 
     public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(DurabilityHud::tick);
-        HudRenderCallback.EVENT.register(DurabilityHud::render);
+        HudRenderBridge.EVENT.register(DurabilityHud::render);
     }
 
-    private static void tick(MinecraftClient client) {
+    private static void tick(Minecraft client) {
         WynnExtrasConfig cfg = WynnExtrasConfig.INSTANCE;
         if (popupTicksLeft > 0) popupTicksLeft--;
         if (brokenTicksLeft > 0) brokenTicksLeft--;
@@ -79,17 +78,17 @@ public class DurabilityHud {
         currentColumns = List.copyOf(columns);
     }
 
-    private static ItemStack stackFor(MinecraftClient client, String itemId) {
+    private static ItemStack stackFor(Minecraft client, String itemId) {
         return switch (itemId) {
-            case WynnExtrasConfig.DURABILITY_ITEM_WEAPON -> client.player.getMainHandStack();
-            case WynnExtrasConfig.DURABILITY_ITEM_HELMET -> client.player.getEquippedStack(EquipmentSlot.HEAD);
-            case WynnExtrasConfig.DURABILITY_ITEM_CHESTPLATE -> client.player.getEquippedStack(EquipmentSlot.CHEST);
-            case WynnExtrasConfig.DURABILITY_ITEM_LEGGINGS -> client.player.getEquippedStack(EquipmentSlot.LEGS);
-            case WynnExtrasConfig.DURABILITY_ITEM_BOOTS -> client.player.getEquippedStack(EquipmentSlot.FEET);
-            case WynnExtrasConfig.DURABILITY_ITEM_RING_1 -> client.player.getInventory().getStack(9);
-            case WynnExtrasConfig.DURABILITY_ITEM_RING_2 -> client.player.getInventory().getStack(10);
-            case WynnExtrasConfig.DURABILITY_ITEM_BRACELET -> client.player.getInventory().getStack(11);
-            case WynnExtrasConfig.DURABILITY_ITEM_NECKLACE -> client.player.getInventory().getStack(12);
+            case WynnExtrasConfig.DURABILITY_ITEM_WEAPON -> client.player.getMainHandItem();
+            case WynnExtrasConfig.DURABILITY_ITEM_HELMET -> client.player.getItemBySlot(EquipmentSlot.HEAD);
+            case WynnExtrasConfig.DURABILITY_ITEM_CHESTPLATE -> client.player.getItemBySlot(EquipmentSlot.CHEST);
+            case WynnExtrasConfig.DURABILITY_ITEM_LEGGINGS -> client.player.getItemBySlot(EquipmentSlot.LEGS);
+            case WynnExtrasConfig.DURABILITY_ITEM_BOOTS -> client.player.getItemBySlot(EquipmentSlot.FEET);
+            case WynnExtrasConfig.DURABILITY_ITEM_RING_1 -> client.player.getInventory().getItem(9);
+            case WynnExtrasConfig.DURABILITY_ITEM_RING_2 -> client.player.getInventory().getItem(10);
+            case WynnExtrasConfig.DURABILITY_ITEM_BRACELET -> client.player.getInventory().getItem(11);
+            case WynnExtrasConfig.DURABILITY_ITEM_NECKLACE -> client.player.getInventory().getItem(12);
             default -> ItemStack.EMPTY;
         };
     }
@@ -112,7 +111,7 @@ public class DurabilityHud {
                 brokenTicksLeft = BROKEN_TICKS;
                 MinecraftUtils.sendMessageToClient(WynnExtras.addWynnExtrasPrefix(
                         "§4§l" + name + " §cis BROKEN! §7Repair it before you continue."));
-                playSound(SoundEvents.BLOCK_ANVIL_USE, 1.0f);
+                playSound(SoundEvents.ANVIL_USE, 1.0f);
             }
             return;
         }
@@ -127,7 +126,7 @@ public class DurabilityHud {
                 popupText = text;
                 popupTicksLeft = POPUP_TICKS;
             }
-            if (cfg.durabilityWarnSound) playSound(SoundEvents.BLOCK_ANVIL_USE, 1.0f);
+            if (cfg.durabilityWarnSound) playSound(SoundEvents.ANVIL_USE, 1.0f);
         }
     }
 
@@ -146,13 +145,13 @@ public class DurabilityHud {
 
     private static String itemKey(ItemStack stack) {
         ItemStack keyStack = stack.copy();
-        CustomModelDataComponent modelData = keyStack.get(DataComponentTypes.CUSTOM_MODEL_DATA);
+        CustomModelData modelData = keyStack.get(DataComponents.CUSTOM_MODEL_DATA);
         if (modelData != null && modelData.floats().size() > 1) {
             float durabilityModelData = modelData.floats().get(1);
             if (durabilityModelData >= 1 && durabilityModelData <= 15) {
                 List<Float> floats = new ArrayList<>(modelData.floats());
                 floats.remove(1);
-                keyStack.set(DataComponentTypes.CUSTOM_MODEL_DATA, new CustomModelDataComponent(
+                keyStack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(
                         floats,
                         new ArrayList<>(modelData.flags()),
                         new ArrayList<>(modelData.strings()),
@@ -171,24 +170,24 @@ public class DurabilityHud {
         MinecraftUtils.playSoundAmbient(sound, 1.0f, pitch);
     }
 
-    private static void render(DrawContext ctx, RenderTickCounter tickCounter) {
+    private static void render(GuiGraphicsExtractor ctx, DeltaTracker tickCounter) {
         WynnExtrasConfig cfg = WynnExtrasConfig.INSTANCE;
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (!cfg.durabilityHudToggle || mc.player == null || mc.options.hudHidden) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (!cfg.durabilityHudToggle || mc.player == null || mc.options.hideGui) return;
 
         renderPopup(ctx, mc);
         renderBroken(ctx, mc);
         for (int column = 0; column < currentColumns.size(); column++) {
             List<DisplayItem> items = currentColumns.get(column);
             if (items.isEmpty()) continue;
-            ctx.getMatrices().pushMatrix();
-            ctx.getMatrices().translate(cfg.getDurabilityHudColumnX(column), cfg.getDurabilityHudColumnY(column));
-            ctx.getMatrices().scale(cfg.durabilityHudScale, cfg.durabilityHudScale);
+            ctx.pose().pushMatrix();
+            ctx.pose().translate(cfg.getDurabilityHudColumnX(column), cfg.getDurabilityHudColumnY(column));
+            ctx.pose().scale(cfg.durabilityHudScale, cfg.durabilityHudScale);
             int contentWidth = items.stream()
-                    .mapToInt(item -> 20 + mc.textRenderer.getWidth(item.text()))
+                    .mapToInt(item -> 20 + mc.font.width(item.text()))
                     .max().orElse(0);
             WynnExtrasConfig.Align alignment = cfg.getDurabilityHudColumnAlignment(column);
-            ctx.getMatrices().translate(switch (alignment) {
+            ctx.pose().translate(switch (alignment) {
                 case CENTER -> -contentWidth / 2f;
                 case RIGHT -> -contentWidth;
                 default -> 0;
@@ -198,18 +197,18 @@ public class DurabilityHud {
             for (DisplayItem item : items) {
                 WynnItemData.Amount durability = item.durability();
                 String text = item.text();
-                int rowWidth = 20 + mc.textRenderer.getWidth(text);
+                int rowWidth = 20 + mc.font.width(text);
                 int rowX = switch (alignment) {
                     case CENTER -> (contentWidth - rowWidth) / 2;
                     case RIGHT -> contentWidth - rowWidth;
                     default -> 0;
                 };
                 boolean low = cfg.durabilityWarnToggle && durability.percentage() <= cfg.durabilityWarnPercent;
-                ctx.drawItem(item.stack(), rowX, y);
-                ctx.drawText(mc.textRenderer, text, rowX + 20, y + 4, low ? 0xFFFF5555 : 0xFFFFFFFF, true);
+                ctx.item(item.stack(), rowX, y);
+                ctx.text(mc.font, text, rowX + 20, y + 4, low ? 0xFFFF5555 : 0xFFFFFFFF, true);
                 y += 18;
             }
-            ctx.getMatrices().popMatrix();
+            ctx.pose().popMatrix();
         }
     }
 
@@ -221,22 +220,22 @@ public class DurabilityHud {
         };
     }
 
-    private static void renderPopup(DrawContext ctx, MinecraftClient mc) {
+    private static void renderPopup(GuiGraphicsExtractor ctx, Minecraft mc) {
         if (popupText == null || popupTicksLeft <= 0) return;
         WynnExtrasConfig cfg = WynnExtrasConfig.INSTANCE;
         int alpha = fade(popupTicksLeft, POPUP_FADE_TICKS);
-        int w = mc.textRenderer.getWidth(popupText);
+        int w = mc.font.width(popupText);
         int x = cfg.durabilityWarnHudX == -1
-                ? mc.getWindow().getScaledWidth() / 2 : cfg.durabilityWarnHudX;
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(x, cfg.durabilityWarnHudY);
-        ctx.getMatrices().scale(cfg.durabilityWarnHudScale, cfg.durabilityWarnHudScale);
-        ctx.drawText(mc.textRenderer, popupText, -w / 2, 0,
+                ? mc.getWindow().getGuiScaledWidth() / 2 : cfg.durabilityWarnHudX;
+        ctx.pose().pushMatrix();
+        ctx.pose().translate(x, cfg.durabilityWarnHudY);
+        ctx.pose().scale(cfg.durabilityWarnHudScale, cfg.durabilityWarnHudScale);
+        ctx.text(mc.font, popupText, -w / 2, 0,
                 (alpha << 24) | 0xFF5555, true);
-        ctx.getMatrices().popMatrix();
+        ctx.pose().popMatrix();
     }
 
-    private static void renderBroken(DrawContext ctx, MinecraftClient mc) {
+    private static void renderBroken(GuiGraphicsExtractor ctx, Minecraft mc) {
         WynnExtrasConfig cfg = WynnExtrasConfig.INSTANCE;
         boolean persistent = cfg.durabilityBrokenToggle && cfg.durabilityBrokenPersistent
                 && currentColumns.stream().flatMap(List::stream)
@@ -256,14 +255,14 @@ public class DurabilityHud {
             return;
         }
 
-        int screenW = mc.getWindow().getScaledWidth();
-        int screenH = mc.getWindow().getScaledHeight();
+        int screenW = mc.getWindow().getGuiScaledWidth();
+        int screenH = mc.getWindow().getGuiScaledHeight();
 
         String title = "BROKEN";
         String sub = itemName + " has 0 durability";
-        int fontH = mc.textRenderer.fontHeight;
-        int titleW = mc.textRenderer.getWidth(title);
-        int subW = mc.textRenderer.getWidth(sub);
+        int fontH = mc.font.lineHeight;
+        int titleW = mc.font.width(title);
+        int subW = mc.font.width(sub);
         float titleScale = Math.min(12f, screenW * 0.6f / titleW);
         float subScale = 2f;
 
@@ -275,17 +274,17 @@ public class DurabilityHud {
         int bandAlpha = Math.max(4, alpha * 0x88 / 255);
         ctx.fill(0, (int) (top - 14), screenW, (int) (top + titleH + gap + subH + 14), (bandAlpha << 24) | 0x300000);
 
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(screenW / 2f, top);
-        ctx.getMatrices().scale(titleScale, titleScale);
-        ctx.drawText(mc.textRenderer, title, -titleW / 2, 0, (alpha << 24) | 0xFF2222, true);
-        ctx.getMatrices().popMatrix();
+        ctx.pose().pushMatrix();
+        ctx.pose().translate(screenW / 2f, top);
+        ctx.pose().scale(titleScale, titleScale);
+        ctx.text(mc.font, title, -titleW / 2, 0, (alpha << 24) | 0xFF2222, true);
+        ctx.pose().popMatrix();
 
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(screenW / 2f, top + titleH + gap);
-        ctx.getMatrices().scale(subScale, subScale);
-        ctx.drawText(mc.textRenderer, sub, -subW / 2, 0, (alpha << 24) | 0xFFFFFF, true);
-        ctx.getMatrices().popMatrix();
+        ctx.pose().pushMatrix();
+        ctx.pose().translate(screenW / 2f, top + titleH + gap);
+        ctx.pose().scale(subScale, subScale);
+        ctx.text(mc.font, sub, -subW / 2, 0, (alpha << 24) | 0xFFFFFF, true);
+        ctx.pose().popMatrix();
     }
 
     private static int fade(int ticksLeft, int fadeTicks) {
@@ -294,7 +293,7 @@ public class DurabilityHud {
     }
 
     private static String cleanItemName(ItemStack stack) {
-        return stack.getName().getString()
+        return stack.getHoverName().getString()
                 .replace("À", "")
                 .replaceAll("§[0-9a-fk-orA-FK-OR]", "")
                 .replaceAll("[^\\x20-\\x7E]", "")

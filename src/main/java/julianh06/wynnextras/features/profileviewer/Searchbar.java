@@ -1,9 +1,9 @@
 package julianh06.wynnextras.features.profileviewer;
 
 import julianh06.wynnextras.utils.colors.CustomColor;
+import net.minecraft.sounds.SoundEvents;
 import julianh06.wynnextras.utils.MinecraftUtils;
 import julianh06.wynnextras.utils.UI.TextInputWidget;
-import net.minecraft.sound.SoundEvents;
 import org.lwjgl.glfw.GLFW;
 
 public class Searchbar extends TextInputWidget {

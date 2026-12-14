@@ -25,14 +25,14 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.util.collection.DefaultedList;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.core.NonNullList;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.SubscribeEvent;
 import org.lwjgl.glfw.GLFW;
 
@@ -46,7 +46,7 @@ public class BankOverlay {
             "bank",
             "Opens the cached bank in read-only mode",
             context -> {
-                MinecraftClient client = MinecraftClient.getInstance();
+                Minecraft client = Minecraft.getInstance();
                 if (client.player == null) {
                     MinecraftUtils.sendMessageToClient(WynnExtras.addWynnExtrasPrefix("§cNo player is available."));
                     return 0;
@@ -60,15 +60,15 @@ public class BankOverlay {
                 return 1;
             });
 
-    public static final DefaultedList<Slot> playerInvSlots = DefaultedList.of();
-    public static final DefaultedList<Slot> activeInvSlots = DefaultedList.of();
+    public static final NonNullList<Slot> playerInvSlots = NonNullList.create();
+    public static final NonNullList<Slot> activeInvSlots = NonNullList.create();
     private static WynntilsBankAdapter.StorageHandle personalStorageUtils;
 
     public static BankData Pages;
 
     public static int activeInv = -1;
 
-    public static ItemStack heldItem = Items.AIR.getDefaultStack();
+    public static ItemStack heldItem = Items.AIR.getDefaultInstance();
 
     public static final Map<Integer, List<WynntilsBankAdapter.AnnotationHandle>> annotationCache = new HashMap<>();
 
@@ -198,7 +198,7 @@ public class BankOverlay {
     }
 
     private static boolean isCtrlHeld() {
-        long window = net.minecraft.client.MinecraftClient.getInstance().getWindow().getHandle();
+        long window = net.minecraft.client.Minecraft.getInstance().getWindow().handle();
         return org.lwjgl.glfw.GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT_CONTROL) == GLFW.GLFW_PRESS
             || org.lwjgl.glfw.GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT_CONTROL) == GLFW.GLFW_PRESS;
     }
@@ -223,13 +223,13 @@ public class BankOverlay {
         if (now - lastHeldWeaponCheckMs < 1000) return;
         lastHeldWeaponCheckMs = now;
 
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         if (client == null || client.player == null) return;
         if (!MinecraftUtils.isOnWynncraft()) return;
         boolean syncedCharacterId = syncCurrentCharacterId();
         if (!syncedCharacterId && !hasValidCurrentCharacterId()) return;
 
-        ItemStack held = client.player.getMainHandStack();
+        ItemStack held = client.player.getMainHandItem();
         boolean detectedWeapon = isWeapon(held);
         if (!detectedWeapon) return;
         ItemStack weapon = held;
@@ -250,7 +250,7 @@ public class BankOverlay {
 
     private static String getStackKey(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return "empty";
-        return stack.getItem() + "|" + stack.getName().getString() + "|" + stack.getComponents().hashCode();
+        return stack.getItem() + "|" + stack.getHoverName().getString() + "|" + stack.getComponents().hashCode();
     }
 
     public static void updateOverlayType() {
@@ -282,18 +282,18 @@ public class BankOverlay {
         WynnExtras.LOGGER.info("Registering Bankoverlay for " + WynnExtras.MOD_ID);
 
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
-            if (!(screen instanceof HandledScreen<?>)) return;
+            if (!(screen instanceof AbstractContainerScreen<?>)) return;
             ScreenKeyboardEvents.allowKeyPress(screen).register((s, input) ->
                     !handleScreenKeyPress(input.key(), input.scancode(), input.modifiers()));
         });
 
         ClientTickEvents.START_CLIENT_TICK.register((tick) -> {
-            MinecraftClient client = MinecraftClient.getInstance();
-            if(client.player == null || client.world == null) { return; }
+            Minecraft client = Minecraft.getInstance();
+            if(client.player == null || client.level == null) { return; }
 
-            ScreenHandler currScreenHandler = MinecraftUtils.containerMenu();
+            AbstractContainerMenu currScreenHandler = MinecraftUtils.containerMenu();
 
-            Screen currScreen = MinecraftUtils.mc().currentScreen;
+            Screen currScreen = MinecraftUtils.mc().screen;
             if(currScreen == null) {
                 resetScrollRegistration();
                 return;
@@ -304,7 +304,7 @@ public class BankOverlay {
                 return;
             }
 
-            if(registeredScroll && (registeredScrollScreen != currScreen || registeredScrollSyncId != currScreenHandler.syncId)) {
+            if(registeredScroll && (registeredScrollScreen != currScreen || registeredScrollSyncId != currScreenHandler.containerId)) {
                 resetScrollRegistration();
             }
 
@@ -318,8 +318,8 @@ public class BankOverlay {
             if(BankOverlay.currentOverlayType != BankOverlayType.NONE) {
                 registeredScroll = true;
                 registeredScrollScreen = currScreen;
-                registeredScrollSyncId = currScreenHandler.syncId;
-                ScreenMouseEvents.afterMouseScroll(MinecraftClient.getInstance().currentScreen).register((
+                registeredScrollSyncId = currScreenHandler.containerId;
+                ScreenMouseEvents.afterMouseScroll(Minecraft.getInstance().screen).register((
                         screen,
                         mX,
                         mY,
@@ -330,7 +330,7 @@ public class BankOverlay {
                     return BankOverlay2.handleMouseScrolled(verticalAmount);
                 });
             }
-            BankOverlay2.setBankSyncId(currScreenHandler.syncId);
+            BankOverlay2.setBankSyncId(currScreenHandler.containerId);
 
             //most (almost all) of the functionality is in HandledScreenMixin
         });
@@ -346,7 +346,7 @@ public class BankOverlay {
         currentCharacterID = null;
         activeInvSlots.clear();
         annotationCache.clear();
-        heldItem = Items.AIR.getDefaultStack();
+        heldItem = Items.AIR.getDefaultInstance();
         resetScrollRegistration();
         lastHeldWeaponCheckMs = 0;
         lastPersistedHeldWeaponKey = "";

@@ -1,21 +1,22 @@
 package julianh06.wynnextras.event.api;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import julianh06.wynnextras.annotations.WEModule;
 import julianh06.wynnextras.event.RenderWorldEvent;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.util.math.MatrixStack;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
 
 @WEModule
 public class RenderEvents {
     public RenderEvents() {
-        WorldRenderEvents.END_MAIN.register(event -> {
-            VertexConsumerProvider vertexConsumers = event.consumers();
-            if (!(vertexConsumers instanceof VertexConsumerProvider.Immediate immediateVertexConsumers)) return;
+        LevelRenderEvents.END_MAIN.register(event -> {
+            MultiBufferSource vertexConsumers = event.bufferSource();
+            if (!(vertexConsumers instanceof MultiBufferSource.BufferSource immediateVertexConsumers)) return;
 
-            MatrixStack stack = event.matrices();
+            PoseStack stack = event.poseStack();
 
-            new RenderWorldEvent(stack, event.gameRenderer().getCamera(), immediateVertexConsumers, event.worldState().time, event.commandQueue()).post();
+            new RenderWorldEvent(stack, event.gameRenderer().getMainCamera(), immediateVertexConsumers, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false), event.submitNodeCollector()).post();
         });
     }
 }

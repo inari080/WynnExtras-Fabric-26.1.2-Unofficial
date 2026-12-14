@@ -68,7 +68,7 @@ public class CurrentVersionData {
                 String date = obj.get("date_published").getAsString();
                 String gameVersion = obj.get("game_versions").getAsString();
 
-                if(!gameVersion.equals(SharedConstants.getGameVersion().name())) continue;
+                if(!gameVersion.equals(SharedConstants.getCurrentVersion().name())) continue;
 
                 if (date.compareTo(latestDate) > 0) {
                     latest = version;

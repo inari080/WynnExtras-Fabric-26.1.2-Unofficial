@@ -5,8 +5,8 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import julianh06.wynnextras.features.raid.RaidLootTrackerOverlay;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.screens.Screen;
 import org.lwjgl.glfw.GLFW;
 
 import java.io.IOException;
@@ -853,35 +853,35 @@ public class WynnExtrasConfig {
     }
 
     public enum TextColor {
-        WHITE(Formatting.WHITE),
-        BLACK(Formatting.BLACK),
-        AQUA(Formatting.AQUA),
-        RED(Formatting.RED),
-        YELLOW(Formatting.YELLOW),
-        BLUE(Formatting.BLUE),
-        GREEN(Formatting.GREEN),
-        DARK_BLUE(Formatting.DARK_BLUE),
-        DARK_GREEN(Formatting.DARK_GREEN),
-        DARK_AQUA(Formatting.DARK_AQUA),
-        DARK_RED(Formatting.DARK_RED),
-        DARK_PURPLE(Formatting.DARK_PURPLE),
-        LIGHT_PURPLE(Formatting.LIGHT_PURPLE),
-        GRAY(Formatting.GRAY),
-        DARK_GRAY(Formatting.DARK_GRAY),
-        GOLD(Formatting.GOLD);
+        WHITE(ChatFormatting.WHITE),
+        BLACK(ChatFormatting.BLACK),
+        AQUA(ChatFormatting.AQUA),
+        RED(ChatFormatting.RED),
+        YELLOW(ChatFormatting.YELLOW),
+        BLUE(ChatFormatting.BLUE),
+        GREEN(ChatFormatting.GREEN),
+        DARK_BLUE(ChatFormatting.DARK_BLUE),
+        DARK_GREEN(ChatFormatting.DARK_GREEN),
+        DARK_AQUA(ChatFormatting.DARK_AQUA),
+        DARK_RED(ChatFormatting.DARK_RED),
+        DARK_PURPLE(ChatFormatting.DARK_PURPLE),
+        LIGHT_PURPLE(ChatFormatting.LIGHT_PURPLE),
+        GRAY(ChatFormatting.GRAY),
+        DARK_GRAY(ChatFormatting.DARK_GRAY),
+        GOLD(ChatFormatting.GOLD);
 
-        private final Formatting formatting;
+        private final ChatFormatting formatting;
 
-        TextColor(Formatting formatting) {
+        TextColor(ChatFormatting formatting) {
             this.formatting = formatting;
         }
 
-        public Formatting getFormatting() {
+        public ChatFormatting getFormatting() {
             return formatting;
         }
 
         public int getRGB() {
-            Integer color = formatting.getColorValue();
+            Integer color = formatting.getColor();
             return color != null ? color : 0xFFFFFF;
         }
     }

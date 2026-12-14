@@ -17,10 +17,10 @@ public class ClickEvent extends WEEvent {
 
     public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            boolean isLeftPressed = GLFW.glfwGetMouseButton(client.getWindow().getHandle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+            boolean isLeftPressed = GLFW.glfwGetMouseButton(client.getWindow().handle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
 
             if (isLeftPressed && !wasLeftPressed) {
-                new ClickEvent(client.mouse.getX(), client.mouse.getY()).post();
+                new ClickEvent(client.mouseHandler.xpos(), client.mouseHandler.ypos()).post();
             }
 
             wasLeftPressed = isLeftPressed;

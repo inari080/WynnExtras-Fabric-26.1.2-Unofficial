@@ -1,31 +1,31 @@
 package julianh06.wynnextras.features.misc;
 
 import julianh06.wynnextras.config.WynnExtrasConfig;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.RenderTickCounter;
+import julianh06.wynnextras.event.HudRenderBridge;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public class FpsHud {
     public static void register() {
-        HudRenderCallback.EVENT.register(FpsHud::render);
+        HudRenderBridge.EVENT.register(FpsHud::render);
     }
 
-    private static void render(DrawContext ctx, RenderTickCounter tickCounter) {
+    private static void render(GuiGraphicsExtractor ctx, DeltaTracker tickCounter) {
         WynnExtrasConfig config = WynnExtrasConfig.INSTANCE;
         if (!config.fpsHudEnabled) return;
 
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client.player == null || client.options.hudHidden) return;
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null || client.options.hideGui) return;
 
-        String text = "FPS: " + client.getCurrentFps();
+        String text = "FPS: " + client.getFps();
         Integer override = config.hudColorOverrides.get("fps");
         int color = override != null ? override | 0xFF000000 : 0xFFFFFFFF;
 
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(config.fpsHudX, config.fpsHudY);
-        ctx.getMatrices().scale(config.fpsHudScale, config.fpsHudScale);
-        ctx.drawTextWithShadow(client.textRenderer, text, 0, 0, color);
-        ctx.getMatrices().popMatrix();
+        ctx.pose().pushMatrix();
+        ctx.pose().translate(config.fpsHudX, config.fpsHudY);
+        ctx.pose().scale(config.fpsHudScale, config.fpsHudScale);
+        ctx.text(client.font, text, 0, 0, color);
+        ctx.pose().popMatrix();
     }
 }

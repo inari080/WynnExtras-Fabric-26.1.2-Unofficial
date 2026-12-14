@@ -3,31 +3,29 @@ package julianh06.wynnextras.utils.render;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.platform.DepthTestFunction;
 import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import julianh06.wynnextras.core.WynnExtras;
 import julianh06.wynnextras.utils.WEVec;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.MappableRingBuffer;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.util.BufferAllocator;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 import org.lwjgl.system.MemoryUtil;
 
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
-
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MappableRingBuffer;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.phys.Vec3;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -41,14 +39,12 @@ import java.util.OptionalInt;
 public class CircleRenderer {
     public static CircleRenderer instance;
 
-    private static final RenderPipeline CIRCLE_PIPELINE = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.POSITION_COLOR_SNIPPET)
-            .withLocation(Identifier.of(WynnExtras.MOD_ID, "pipeline/circle_renderer"))
-            .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
-            .withDepthBias(-1.0f, -1.0f)
+    private static final RenderPipeline CIRCLE_PIPELINE = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(WynnExtras.MOD_ID, "pipeline/circle_renderer"))
             .build()
     );
 
-    private static final BufferAllocator allocator = new BufferAllocator(RenderLayer.field_64009);
+    private static final ByteBufferBuilder allocator = new ByteBufferBuilder(RenderType.SMALL_BUFFER_SIZE);
     private BufferBuilder buffer;
     private MappableRingBuffer vertexBuffer;
 
@@ -85,32 +81,32 @@ public class CircleRenderer {
      * Render all queued circles and clear the queue.
      * This should be called from RenderEvents after the WEEvent is posted.
      */
-    public void renderQueuedCircles(WorldRenderContext context) {
+    public void renderQueuedCircles(LevelRenderContext context) {
         if (circleQueue.isEmpty()) {
             return;
         }
 
-        MatrixStack matrices = context.matrices();
-        Vec3d camera = context.worldState().cameraRenderState.pos;
+        PoseStack matrices = context.poseStack();
+        Vec3 camera = context.levelState().cameraRenderState.pos;
 
-        matrices.push();
+        matrices.pushPose();
         matrices.translate(-camera.x, -camera.y, -camera.z);
 
         if (buffer == null) {
             buffer = new BufferBuilder(allocator, CIRCLE_PIPELINE.getVertexFormatMode(), CIRCLE_PIPELINE.getVertexFormat());
         }
 
-        Matrix4fc posMatrix = matrices.peek().getPositionMatrix();
+        Matrix4fc posMatrix = matrices.last().pose();
 
         // Add vertices for all queued circles
         for (CircleData circle : circleQueue) {
             renderCircle(posMatrix, circle.location, circle.radius, circle.color);
         }
 
-        matrices.pop();
+        matrices.popPose();
 
         // Draw all the vertices
-        drawCircles(MinecraftClient.getInstance());
+        drawCircles(Minecraft.getInstance());
 
         // Clear the queue for next frame
         circleQueue.clear();
@@ -138,22 +134,22 @@ public class CircleRenderer {
             float z2 = cz + (float) (Math.sin(angle2) * radius);
 
             // Draw outer face (visible from outside)
-            buffer.vertex(posMatrix, x1, cy, z1).color(r, g, b, a);
-            buffer.vertex(posMatrix, x1, cy + HEIGHT, z1).color(r, g, b, a);
-            buffer.vertex(posMatrix, x2, cy + HEIGHT, z2).color(r, g, b, a);
-            buffer.vertex(posMatrix, x2, cy, z2).color(r, g, b, a);
+            buffer.addVertex(posMatrix, x1, cy, z1).setColor(r, g, b, a);
+            buffer.addVertex(posMatrix, x1, cy + HEIGHT, z1).setColor(r, g, b, a);
+            buffer.addVertex(posMatrix, x2, cy + HEIGHT, z2).setColor(r, g, b, a);
+            buffer.addVertex(posMatrix, x2, cy, z2).setColor(r, g, b, a);
 
             // Draw inner face (visible from inside) - reverse winding order
-            buffer.vertex(posMatrix, x2, cy, z2).color(r, g, b, a);
-            buffer.vertex(posMatrix, x2, cy + HEIGHT, z2).color(r, g, b, a);
-            buffer.vertex(posMatrix, x1, cy + HEIGHT, z1).color(r, g, b, a);
-            buffer.vertex(posMatrix, x1, cy, z1).color(r, g, b, a);
+            buffer.addVertex(posMatrix, x2, cy, z2).setColor(r, g, b, a);
+            buffer.addVertex(posMatrix, x2, cy + HEIGHT, z2).setColor(r, g, b, a);
+            buffer.addVertex(posMatrix, x1, cy + HEIGHT, z1).setColor(r, g, b, a);
+            buffer.addVertex(posMatrix, x1, cy, z1).setColor(r, g, b, a);
         }
     }
 
-    private void drawCircles(MinecraftClient client) {
-        BuiltBuffer builtBuffer = buffer.end();
-        BuiltBuffer.DrawParameters drawParameters = builtBuffer.getDrawParameters();
+    private void drawCircles(Minecraft client) {
+        MeshData builtBuffer = buffer.buildOrThrow();
+        MeshData.DrawState drawParameters = builtBuffer.drawState();
         VertexFormat format = drawParameters.format();
 
         GpuBuffer vertices = upload(drawParameters, format, builtBuffer);
@@ -165,7 +161,7 @@ public class CircleRenderer {
         buffer = null;
     }
 
-    private GpuBuffer upload(BuiltBuffer.DrawParameters drawParameters, VertexFormat format, BuiltBuffer builtBuffer) {
+    private GpuBuffer upload(MeshData.DrawState drawParameters, VertexFormat format, MeshData builtBuffer) {
         int vertexBufferSize = drawParameters.vertexCount() * format.getVertexSize();
 
         if (vertexBuffer == null || vertexBuffer.size() < vertexBufferSize) {
@@ -177,33 +173,33 @@ public class CircleRenderer {
 
         CommandEncoder commandEncoder = RenderSystem.getDevice().createCommandEncoder();
 
-        try (GpuBuffer.MappedView mappedView = commandEncoder.mapBuffer(vertexBuffer.getBlocking().slice(0, builtBuffer.getBuffer().remaining()), false, true)) {
-            MemoryUtil.memCopy(builtBuffer.getBuffer(), mappedView.data());
+        try (GpuBuffer.MappedView mappedView = commandEncoder.mapBuffer(vertexBuffer.currentBuffer().slice(0, builtBuffer.vertexBuffer().remaining()), false, true)) {
+            MemoryUtil.memCopy(builtBuffer.vertexBuffer(), mappedView.data());
         }
 
-        return vertexBuffer.getBlocking();
+        return vertexBuffer.currentBuffer();
     }
 
-    private void draw(MinecraftClient client, RenderPipeline pipeline, BuiltBuffer builtBuffer, BuiltBuffer.DrawParameters drawParameters, GpuBuffer vertices, VertexFormat format) {
+    private void draw(Minecraft client, RenderPipeline pipeline, MeshData builtBuffer, MeshData.DrawState drawParameters, GpuBuffer vertices, VertexFormat format) {
         GpuBuffer indices;
         VertexFormat.IndexType indexType;
 
-        if (pipeline.getVertexFormatMode() == VertexFormat.DrawMode.QUADS) {
-            builtBuffer.sortQuads(allocator, RenderSystem.getProjectionType().getVertexSorter());
-            indices = pipeline.getVertexFormat().uploadImmediateIndexBuffer(builtBuffer.getSortedBuffer());
-            indexType = builtBuffer.getDrawParameters().indexType();
+        if (pipeline.getVertexFormatMode() == VertexFormat.Mode.QUADS) {
+            builtBuffer.sortQuads(allocator, RenderSystem.getProjectionType().vertexSorting());
+            indices = pipeline.getVertexFormat().uploadImmediateIndexBuffer(builtBuffer.indexBuffer());
+            indexType = builtBuffer.drawState().indexType();
         } else {
-            RenderSystem.ShapeIndexBuffer shapeIndexBuffer = RenderSystem.getSequentialBuffer(pipeline.getVertexFormatMode());
-            indices = shapeIndexBuffer.getIndexBuffer(drawParameters.indexCount());
-            indexType = shapeIndexBuffer.getIndexType();
+            RenderSystem.AutoStorageIndexBuffer shapeIndexBuffer = RenderSystem.getSequentialBuffer(pipeline.getVertexFormatMode());
+            indices = shapeIndexBuffer.getBuffer(drawParameters.indexCount());
+            indexType = shapeIndexBuffer.type();
         }
 
         GpuBufferSlice dynamicTransforms = RenderSystem.getDynamicUniforms()
-                .write(RenderSystem.getModelViewMatrix(), COLOR_MODULATOR, MODEL_OFFSET, TEXTURE_MATRIX);
+                .writeTransform(RenderSystem.getModelViewMatrix(), COLOR_MODULATOR, MODEL_OFFSET, TEXTURE_MATRIX);
 
         try (RenderPass renderPass = RenderSystem.getDevice()
                 .createCommandEncoder()
-                .createRenderPass(() -> WynnExtras.MOD_ID + " circle renderer", client.getFramebuffer().getColorAttachmentView(), OptionalInt.empty(), client.getFramebuffer().getDepthAttachmentView(), OptionalDouble.empty())) {
+                .createRenderPass(() -> WynnExtras.MOD_ID + " circle renderer", client.getMainRenderTarget().getColorTextureView(), OptionalInt.empty(), client.getMainRenderTarget().getDepthTextureView(), OptionalDouble.empty())) {
             renderPass.setPipeline(pipeline);
 
             RenderSystem.bindDefaultUniforms(renderPass);

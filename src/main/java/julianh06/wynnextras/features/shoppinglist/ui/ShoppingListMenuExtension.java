@@ -21,18 +21,17 @@ import julianh06.wynnextras.utils.UI.TextInputWidget;
 import julianh06.wynnextras.utils.UI.WEMenuExtension;
 import julianh06.wynnextras.utils.UI.Widget;
 import julianh06.wynnextras.utils.colors.CustomColor;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
-import net.minecraft.client.gui.tooltip.HoveredTooltipPositioner;
-import net.minecraft.client.gui.tooltip.TooltipComponent;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
+import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
 import org.lwjgl.glfw.GLFW;
-
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -250,7 +249,7 @@ public class ShoppingListMenuExtension extends WEMenuExtension {
     }
 
     public static boolean handleGlobalMouseScrolled(double verticalAmount) {
-        Screen currentScreen = MinecraftClient.getInstance().currentScreen;
+        Screen currentScreen = Minecraft.getInstance().screen;
         return currentScreen != null
                 && currentScreen == activeScreen
                 && activeScreenExtension != null
@@ -287,7 +286,7 @@ public class ShoppingListMenuExtension extends WEMenuExtension {
     }
 
     public static void copyFromCommand() {
-        MinecraftClient.getInstance().keyboard.setClipboard(
+        Minecraft.getInstance().keyboardHandler.setClipboard(
                 ShoppingListFormatter.format(ShoppingListFeature.shoppingCartService().cart()));
     }
 
@@ -307,7 +306,7 @@ public class ShoppingListMenuExtension extends WEMenuExtension {
         this.placementContext = placementContext == null ? ShoppingListPlacementContext.OTHER : placementContext;
     }
 
-    public boolean consumesHover(HandledScreen<?> screen, double mouseX, double mouseY) {
+    public boolean consumesHover(AbstractContainerScreen<?> screen, double mouseX, double mouseY) {
         if (!shouldRender(screenContext)) return false;
         computeScale();
         updatePanelBounds(screen);
@@ -315,18 +314,18 @@ public class ShoppingListMenuExtension extends WEMenuExtension {
     }
 
     @Override
-    protected void drawBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {}
+    protected void drawBackground(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {}
 
     @Override
-    protected void drawContent(DrawContext ctx, int mouseX, int mouseY, float delta) {
+    protected void drawContent(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
         if (!shouldRender(screenContext)) {
             setButtonsVisible(false);
             setEditorWidgetsVisible(false);
             rowHits.clear();
             return;
         }
-        Screen current = MinecraftClient.getInstance().currentScreen;
-        HandledScreen<?> handledScreen = current instanceof HandledScreen<?> screen ? screen : null;
+        Screen current = Minecraft.getInstance().screen;
+        AbstractContainerScreen<?> handledScreen = current instanceof AbstractContainerScreen<?> screen ? screen : null;
         if (handledScreen == null
                 && screenContext != ShoppingListScreenContext.HUD
                 && screenContext != ShoppingListScreenContext.CHAT) {
@@ -363,7 +362,7 @@ public class ShoppingListMenuExtension extends WEMenuExtension {
     }
 
     @Override
-    protected void drawForeground(DrawContext ctx, int mouseX, int mouseY, float delta) {
+    protected void drawForeground(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
         if (!shouldRender(screenContext)) return;
         List<String> controlTooltip = hoveredControlTooltip();
         if (!controlTooltip.isEmpty()) {
@@ -668,7 +667,7 @@ public class ShoppingListMenuExtension extends WEMenuExtension {
     }
 
     public static boolean handleGlobalCharTyped(char character) {
-        Screen currentScreen = MinecraftClient.getInstance().currentScreen;
+        Screen currentScreen = Minecraft.getInstance().screen;
         if (currentScreen == null || currentScreen != activeScreen || activeScreenExtension == null
                 || !activeScreenExtension.isEditorOpen()) {
             return false;
@@ -678,7 +677,7 @@ public class ShoppingListMenuExtension extends WEMenuExtension {
     }
 
     public static boolean handleGlobalKeyInput(int keyCode, int scanCode, int action, int modifiers) {
-        Screen currentScreen = MinecraftClient.getInstance().currentScreen;
+        Screen currentScreen = Minecraft.getInstance().screen;
         if (currentScreen == null && action == GLFW.GLFW_PRESS && isToggleKey(keyCode)) {
             toggleFromHotkey(ShoppingListScreenContext.HUD);
             return true;
@@ -694,7 +693,7 @@ public class ShoppingListMenuExtension extends WEMenuExtension {
         return false;
     }
 
-    private void updatePanelBounds(HandledScreen<?> screen) {
+    private void updatePanelBounds(AbstractContainerScreen<?> screen) {
         int screenX = screen == null ? 0 : HandledScreenAccess.x(screen);
         int screenY = screen == null ? 0 : HandledScreenAccess.y(screen);
         int guiWidth = screen == null ? 0 : HandledScreenAccess.backgroundWidth(screen);
@@ -1052,21 +1051,21 @@ public class ShoppingListMenuExtension extends WEMenuExtension {
                 .toList();
     }
 
-    private void drawTooltip(DrawContext ctx, List<String> lines, int mouseX, int mouseY) {
+    private void drawTooltip(GuiGraphicsExtractor ctx, List<String> lines, int mouseX, int mouseY) {
         if (lines == null || lines.isEmpty()) return;
-        drawTextTooltip(ctx, lines.stream().map(Text::literal).toList(), mouseX, mouseY);
+        drawTextTooltip(ctx, lines.stream().map(Component::literal).toList(), mouseX, mouseY);
     }
 
-    private void drawTextTooltip(DrawContext ctx, List<? extends Text> lines, int mouseX, int mouseY) {
+    private void drawTextTooltip(GuiGraphicsExtractor ctx, List<? extends Component> lines, int mouseX, int mouseY) {
         if (lines == null || lines.isEmpty()) return;
-        ctx.drawTooltipImmediately(
-                MinecraftClient.getInstance().textRenderer,
+        ctx.tooltip(
+                Minecraft.getInstance().font,
                 lines.stream()
-                        .map(line -> TooltipComponent.of(line.asOrderedText()))
+                        .map(line -> ClientTooltipComponent.create(line.getVisualOrderText()))
                         .toList(),
                 mouseX,
                 mouseY,
-                HoveredTooltipPositioner.INSTANCE,
+                DefaultTooltipPositioner.INSTANCE,
                 null);
     }
 
@@ -1404,8 +1403,8 @@ public class ShoppingListMenuExtension extends WEMenuExtension {
     }
 
     private boolean isShiftDown() {
-        return InputUtil.isKeyPressed(MinecraftClient.getInstance().getWindow(), GLFW.GLFW_KEY_LEFT_SHIFT)
-                || InputUtil.isKeyPressed(MinecraftClient.getInstance().getWindow(), GLFW.GLFW_KEY_RIGHT_SHIFT);
+        return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), GLFW.GLFW_KEY_LEFT_SHIFT)
+                || InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), GLFW.GLFW_KEY_RIGHT_SHIFT);
     }
 
     private RowHit rowAt(double x, double y) {
@@ -1438,7 +1437,7 @@ public class ShoppingListMenuExtension extends WEMenuExtension {
     }
 
     public static boolean isEditorTextInputFocused() {
-        Screen currentScreen = MinecraftClient.getInstance().currentScreen;
+        Screen currentScreen = Minecraft.getInstance().screen;
         return currentScreen != null
                 && currentScreen == activeScreen
                 && activeScreenExtension != null
@@ -1661,7 +1660,7 @@ public class ShoppingListMenuExtension extends WEMenuExtension {
     }
 
     private void importClipboard() {
-        String clipboard = MinecraftClient.getInstance().keyboard.getClipboard();
+        String clipboard = Minecraft.getInstance().keyboardHandler.getClipboard();
         ShoppingCartService.ImportResult result = service.importUrl(clipboard);
         if (!result.success()) {
             WynnExtras.sendMessageToClient("§cShopping list import failed: " + result.error());
@@ -1791,7 +1790,7 @@ public class ShoppingListMenuExtension extends WEMenuExtension {
         return x >= panelX && y >= panelY && x < panelX + panelW && y < panelY + panelH;
     }
 
-    private boolean updateScreenTransitionState(HandledScreen<?> screen, long nowMs) {
+    private boolean updateScreenTransitionState(AbstractContainerScreen<?> screen, long nowMs) {
         String nextKey = screenTransitionKey(screen, screenContext);
         if (!Objects.equals(currentScreenTransitionKey, nextKey)) {
             currentScreenTransitionKey = nextKey;
@@ -1815,14 +1814,14 @@ public class ShoppingListMenuExtension extends WEMenuExtension {
                 + "|" + nullToEmpty(title);
     }
 
-    private static String screenTransitionKey(HandledScreen<?> screen, ShoppingListScreenContext context) {
+    private static String screenTransitionKey(AbstractContainerScreen<?> screen, ShoppingListScreenContext context) {
         String screenClass = screen == null ? "" : screen.getClass().getName();
         String title = screen == null || screen.getTitle() == null ? "" : screen.getTitle().getString();
         String handlerClass = "";
         int syncId = -1;
-        if (screen != null && screen.getScreenHandler() != null) {
-            handlerClass = screen.getScreenHandler().getClass().getName();
-            syncId = screen.getScreenHandler().syncId;
+        if (screen != null && screen.getMenu() != null) {
+            handlerClass = screen.getMenu().getClass().getName();
+            syncId = screen.getMenu().containerId;
         }
         return screenTransitionKey(screenClass, handlerClass, syncId, title, context);
     }
@@ -1974,13 +1973,13 @@ public class ShoppingListMenuExtension extends WEMenuExtension {
     }
 
     private String trimToWidth(String text, int maxWidth, float textScale) {
-        TextRenderer textRenderer = MinecraftClient.getInstance().textRenderer;
+        Font textRenderer = Minecraft.getInstance().font;
         int logicalMaxWidth = Math.max(0, (int) (maxWidth / Math.max(0.01f, textScale)));
-        if (textRenderer.getWidth(text) <= logicalMaxWidth) return text;
+        if (textRenderer.width(text) <= logicalMaxWidth) return text;
         String suffix = "...";
-        int suffixWidth = textRenderer.getWidth(suffix);
-        if (logicalMaxWidth <= suffixWidth) return textRenderer.trimToWidth(text, logicalMaxWidth);
-        return textRenderer.trimToWidth(text, logicalMaxWidth - suffixWidth) + suffix;
+        int suffixWidth = textRenderer.width(suffix);
+        if (logicalMaxWidth <= suffixWidth) return textRenderer.plainSubstrByWidth(text, logicalMaxWidth);
+        return textRenderer.plainSubstrByWidth(text, logicalMaxWidth - suffixWidth) + suffix;
     }
 
     public record PositionState(boolean customPosition, int x, int y) {}
@@ -2069,7 +2068,7 @@ public class ShoppingListMenuExtension extends WEMenuExtension {
         }
 
         @Override
-        protected void drawContent(DrawContext ctx, int mouseX, int mouseY, float tickDelta) {
+        protected void drawContent(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float tickDelta) {
             ui.drawVanillaPanelButton(x, y, width, height, BUTTON_NINE_SLICE_SCALE, BUTTON_CORNER_SIZE, hovered);
             String label = labelSupplier == null ? "" : labelSupplier.get();
             ui.drawCenteredText(label, x + width / 2f, y + height / 2f, CustomColor.fromHexString("FFFFFF"), 1f);
@@ -2100,7 +2099,7 @@ public class ShoppingListMenuExtension extends WEMenuExtension {
 
     private final class OutputButton extends Widget implements TooltipWidget {
         @Override
-        protected void drawContent(DrawContext ctx, int mouseX, int mouseY, float tickDelta) {
+        protected void drawContent(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float tickDelta) {
             ui.drawVanillaPanelButton(x, y, width, height, BUTTON_NINE_SLICE_SCALE, BUTTON_CORNER_SIZE, hovered);
             ui.drawCenteredText(outputButtonLabel(), x + width / 2f, y + height / 2f,
                     CustomColor.fromHexString("FFFFFF"), 1);
@@ -2121,7 +2120,7 @@ public class ShoppingListMenuExtension extends WEMenuExtension {
 
     private final class HeaderCloseButton extends Widget implements TooltipWidget {
         @Override
-        protected void drawContent(DrawContext ctx, int mouseX, int mouseY, float tickDelta) {
+        protected void drawContent(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float tickDelta) {
             ui.drawVanillaPanelButton(x, y, width, height, BUTTON_NINE_SLICE_SCALE, BUTTON_CORNER_SIZE, hovered);
             ui.drawCenteredText("X", x + width / 2f, y + height / 2f, CustomColor.fromHexString("FFFFFF"), 0.75f);
         }
@@ -2140,7 +2139,7 @@ public class ShoppingListMenuExtension extends WEMenuExtension {
             int key = WynnExtrasConfig.INSTANCE.shoppingListToggleKey;
             String keyName = key == GLFW.GLFW_KEY_UNKNOWN
                     ? "NOT BOUND"
-                    : InputUtil.Type.KEYSYM.createFromCode(key).getLocalizedText().getString();
+                    : InputConstants.Type.KEYSYM.getOrCreate(key).getDisplayName().getString();
             String tooltip = CLOSE_TOOLTIP + "\n" + CLOSE_KEYBIND_TOOLTIP.formatted(keyName);
             return key == GLFW.GLFW_KEY_UNKNOWN
                     ? tooltip + "\n" + CLOSE_KEYBIND_CONFIG_TOOLTIP

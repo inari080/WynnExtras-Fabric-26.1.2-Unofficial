@@ -5,11 +5,11 @@ import julianh06.wynnextras.config.WynnExtrasConfig;
 import julianh06.wynnextras.features.badges.BadgeService;
 import julianh06.wynnextras.duck.EntityRenderStateAccess;
 import julianh06.wynnextras.utils.EntityVisibility;
-import net.minecraft.client.render.Frustum;
-import net.minecraft.client.render.entity.EntityRenderer;
-import net.minecraft.client.render.entity.state.EntityRenderState;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -29,13 +29,13 @@ public class EntityRenderMixin<T extends Entity, S extends EntityRenderState> {
         }
     }
 
-    @Inject(method = "updateRenderState", at = @At("TAIL"))
+    @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void storeEntity(T entity, S state, float tickDelta, CallbackInfo ci) {
         ((EntityRenderStateAccess) state).wynnExtras$setEntity(entity);
     }
 
-    @Inject(method = "renderLabelIfPresent", at = @At("HEAD"))
-    private void appendWynnExtrasBadge(S state, net.minecraft.client.util.math.MatrixStack matrices, net.minecraft.client.render.command.OrderedRenderCommandQueue renderQueue, net.minecraft.client.render.state.CameraRenderState camera, CallbackInfo ci) {
-        state.displayName = BadgeService.appendBadge(state, state.displayName);
+    @Inject(method = "submitNameDisplay", at = @At("HEAD"))
+    private void appendWynnExtrasBadge(S state, com.mojang.blaze3d.vertex.PoseStack matrices, net.minecraft.client.renderer.SubmitNodeCollector renderQueue, net.minecraft.client.renderer.state.level.CameraRenderState camera, CallbackInfo ci) {
+        state.nameTag = BadgeService.appendBadge(state, state.nameTag);
     }
 }
